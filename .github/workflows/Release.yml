@@ -65,8 +65,28 @@ jobs:
         working-directory: artifacts
         run: |
           artifacts=(./*)
-          notes="OpenHarmony SDK mirror release for ${{github.ref_name}}."
-          notes="${notes}\nArchives larger than 2 GiB are split into multiple chunks and can be concatenated again by"
-          notes="${notes} using the cat command (e.g. cat part1.tar.gz.aa part2.tar.gz.ab > sdk.tar.gz)."
-          notes="${notes}\nThis is due to GitHub limiting the maximum artifact size."
-          gh release create ${{github.ref_name}} --title "${{github.ref_name}}" --notes "${notes}" "${artifacts[@]}"
+          notes_file="$(mktemp)"
+          {
+            echo "OpenHarmony SDK mirror release for ${{ github.ref_name }}."
+            echo
+            echo "Archives larger than 2 GiB are split into multiple chunks due to GitHub's artifact size limit. Concatenate them with \`cat\` in volume order before extracting, for example:"
+            echo
+            echo '```'
+            echo 'cat ohos-sdk-windows_linux-public.tar.gz.aa ohos-sdk-windows_linux-public.tar.gz.ab > ohos-sdk-windows_linux-public.tar.gz'
+            echo '```'
+            echo
+            echo "Verify the **concatenated** archive against the matching \`*.sha256\` sidecar. That file contains only the hex digest of the original archive (the same checksum Huawei publishes). Do not use the SHA256 GitHub displays next to the sidecar asset — that is the hash of the checksum file itself."
+            echo
+            echo '```'
+            echo 'echo "$(cat ohos-sdk-windows_linux-public.tar.gz.sha256) ohos-sdk-windows_linux-public.tar.gz" | sha256sum --check'
+            echo '```'
+            echo
+            echo "Original / concatenated archive SHA256:"
+            echo
+            for sidecar in ./*.sha256; do
+              archive="${sidecar#./}"
+              archive="${archive%.sha256}"
+              echo "- \`${archive}\`: \`$(tr -d '[:space:]' < "${sidecar}")\`"
+            done
+          } > "${notes_file}"
+          gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file "${notes_file}" "${artifacts[@]}"
