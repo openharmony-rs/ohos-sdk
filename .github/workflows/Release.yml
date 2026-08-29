@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Download OpenHarmony SDK
         run: ./download_sdk.sh
         shell: bash
@@ -24,7 +24,7 @@ jobs:
           INPUT_VERSION_TAG: "${{ github.ref_name }}"
           INPUT_FILENAME: ${{ matrix.artifact_name}}
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact_name}}
           path: ${{ matrix.artifact_name}}*
@@ -37,9 +37,9 @@ jobs:
     steps:
       # `gh` will fail if we don't checkout.
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - run: mkdir artifacts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: ./artifacts
