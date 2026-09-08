@@ -27,11 +27,11 @@ jobs:
         if: matrix.artifact_name == 'ohos-sdk-windows_linux-public.tar.gz'
         shell: bash
         run: |
-          set -eux
+          set -euxo pipefail
           tar -xf "${{ matrix.artifact_name }}" --wildcards --occurrence=1 '*native-linux-*.zip'
           native_zip="$(find . -name 'native-linux-*.zip' -print -quit)"
           unzip -p "${native_zip}" 'native/oh-uni-package.json' \
-            | jq -r '.apiVersion' > api-version.txt
+            | jq -er '.apiVersion | strings | select(length > 0)' > api-version.txt
           rm -f "${native_zip}"
       - name: Upload the API version
         if: matrix.artifact_name == 'ohos-sdk-windows_linux-public.tar.gz'
