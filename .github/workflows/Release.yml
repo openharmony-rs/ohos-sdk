@@ -23,6 +23,22 @@ jobs:
           # Relies on this job only running on tags!
           INPUT_VERSION_TAG: "${{ github.ref_name }}"
           INPUT_FILENAME: ${{ matrix.artifact_name}}
+      - name: Read the API version
+        if: matrix.artifact_name == 'ohos-sdk-windows_linux-public.tar.gz'
+        shell: bash
+        run: |
+          set -eux
+          tar -xf "${{ matrix.artifact_name }}" --wildcards --occurrence=1 '*native-linux-*.zip'
+          native_zip="$(find . -name 'native-linux-*.zip' -print -quit)"
+          unzip -p "${native_zip}" 'native/oh-uni-package.json' \
+            | jq -r '.apiVersion' > api-version.txt
+          rm -f "${native_zip}"
+      - name: Upload the API version
+        if: matrix.artifact_name == 'ohos-sdk-windows_linux-public.tar.gz'
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-version
+          path: api-version.txt
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
@@ -44,8 +60,13 @@ jobs:
       - run: mkdir artifacts
       - uses: actions/download-artifact@v8
         with:
+          pattern: "*.tar.gz"
           merge-multiple: true
           path: ./artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-version
+          path: ./metadata
       # Files attached to GitHub releases have a size limit of 2GiB
       - name: Split large files
         env:
@@ -73,6 +94,7 @@ jobs:
         run: |
           artifacts=(./*)
           notes="OpenHarmony SDK mirror release for ${{github.ref_name}}."
+          notes+=$'\nAPI version: '"$(cat ../metadata/api-version.txt)"
           notes+=$'\nArchives larger than 2 GiB are split into multiple chunks and can be concatenated again by'
           notes+=' using the cat command (e.g. cat part1.tar.gz.aa part2.tar.gz.ab > sdk.tar.gz).'
           notes+=$'\nThis is due to GitHub limiting the maximum artifact size.'
